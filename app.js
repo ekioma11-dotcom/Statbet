@@ -1,13 +1,13 @@
 (()=>{
 const C=window.CONFIG||{};let lang="fr";try{lang=localStorage.lang||((navigator.language||"fr").startsWith("en")?"en":"fr")}catch(e){}
-const T={fr:{tab:"Direct",title:"Matchs du jour",refresh:"Actualiser",none:"Aucun match aujourd’hui.",ad:"Publicité",like:"J’aime",views:"vues",share:"Partager",copy:"Copier le code",done:"Code copié",odds:"Voir les cotes sur le bookmaker",form:"Forme récente",h2h:"Confrontations directes",prob:"Probabilités 1 / N / 2",avg:"Cotes moyennes",na:"Non disponible",install:"Installer l’application StatBet",legal:"18+ uniquement. Les paris comportent un risque de perte et de dépendance. Une analyse n’est jamais une garantie. Liens partenaires : StatBet peut être rémunéré. Besoin d’aide ? Parlez à un proche ou à un professionnel de santé.",demo:"Source gratuite sans direct : scores mis à jour avec retard."},
-en:{tab:"Live",title:"Today’s matches",refresh:"Refresh",none:"No matches today.",ad:"Advertisement",like:"Like",views:"views",share:"Share",copy:"Copy code",done:"Code copied",odds:"See odds at the bookmaker",form:"Recent form",h2h:"Head to head",prob:"Probabilities 1 / X / 2",avg:"Average odds",na:"Not available",install:"Install the StatBet app",legal:"18+ only. Betting carries a risk of loss and addiction. An analysis is never a guarantee. Partner links: StatBet may be paid. Need help? Talk to someone you trust or a health professional.",demo:"Free source without live data: scores arrive with a delay."}};
+const T={fr:{tab:"Matchs",title:"Matchs du jour",refresh:"Actualiser",none:"Aucun match aujourd’hui.",ad:"Publicité",like:"J’aime",views:"vues",share:"Partager",copy:"Copier le code",done:"Code copié",odds:"Voir les cotes sur le bookmaker",form:"Forme récente",h2h:"Confrontations directes",prob:"Probabilités 1 / N / 2",avg:"Cotes moyennes",na:"Non disponible",install:"Installer l’application StatBet",legal:"18+ uniquement. Les paris comportent un risque de perte et de dépendance. Une analyse n’est jamais une garantie. Liens partenaires : StatBet peut être rémunéré. Besoin d’aide ? Parlez à un proche ou à un professionnel de santé.",demo:"Source gratuite sans direct : scores mis à jour avec retard."},
+en:{tab:"Matches",title:"Today’s matches",refresh:"Refresh",none:"No matches today.",ad:"Advertisement",like:"Like",views:"views",share:"Share",copy:"Copy code",done:"Code copied",odds:"See odds at the bookmaker",form:"Recent form",h2h:"Head to head",prob:"Probabilities 1 / X / 2",avg:"Average odds",na:"Not available",install:"Install the StatBet app",legal:"18+ only. Betting carries a risk of loss and addiction. An analysis is never a guarantee. Partner links: StatBet may be paid. Need help? Talk to someone you trust or a health professional.",demo:"Free source without live data: scores arrive with a delay."}};
 const t=k=>T[lang][k],el=(tag,cls,html="")=>{const n=document.createElement(tag);n.className=cls;n.innerHTML=html;return n};
 document.head.append(el("style","",".ad{border:1px dashed #8881b8;border-radius:12px;padding:10px;text-align:center;font-size:.75rem;margin:8px 0}#ban{position:fixed;left:0;right:0;bottom:calc(56px + env(safe-area-inset-bottom,0px));height:50px;margin:0;background:var(--card);border-radius:0}body{padding-bottom:130px}.soc{display:flex;gap:6px}.soc button{font-size:.8rem}"));
 const base="https://www.gstatic.com/firebasejs/10.12.2/";
 const cloud=(async()=>{if(!C.firebase||!C.firebase.projectId)return null;try{const [A,F]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-firestore.js")]);return{F,db:F.getFirestore(A.initializeApp(C.firebase))}}catch(e){return null}})();
 const sec=el("section",""),main=document.querySelector("main"),nav=document.querySelector("nav");sec.hidden=true;main.append(sec);
-const index=document.querySelectorAll("section").length-1,nb=el("button","");nb.onclick=()=>tab(index);nav.prepend(nb);
+const index=document.querySelectorAll("section").length-1,nb=el("button","");nb.onclick=()=>{tab(index);rafraichir();if(jour==auj)feed()};nav.prepend(nb);
 /* <!-- INSÉRER CODE PUB ICI : bannière fixe (AdSense / Adsterra) --> */
 const ban=el("div","ad");ban.id="ban";document.body.append(ban);
 const inst=el("button",""),legal=el("p",""),lg=el("button","");main.append(inst,legal,lg);inst.hidden=true;let prompt_;
@@ -22,7 +22,7 @@ const api=async(q,sp)=>{const k="api:"+(sp||"")+q;let old=null;try{old=JSON.pars
  if(!r.ok||er)throw{msg:er?Object.values(er).join(" "):"HTTP "+r.status};
  try{Object.keys(localStorage).filter(x=>x.startsWith("api:")).forEach(x=>{if(Date.now()-JSON.parse(localStorage[x]).t>9e5)localStorage.removeItem(x)});localStorage[k]=JSON.stringify({t:Date.now(),d:j.response})}catch(e){}
  return j.response};
-function social(card,id,title,summary){const box=el("div","soc"),v=el("p",""),like=el("button",""),sh=el("button",""),wa=el("button","","WhatsApp"),fb=el("button","","Facebook");box.append(like,sh,wa,fb);card.append(v,box);
+window.social=social;function social(card,id,title,summary){const box=el("div","soc"),v=el("p",""),like=el("button",""),sh=el("button",""),wa=el("button","","WhatsApp"),fb=el("button","","Facebook");box.append(like,sh,wa,fb);card.append(v,box);
  let seen=false;try{seen=!!localStorage["like:"+id]}catch(e){}
  let local={views:0,likes:0},remote=null;try{local=JSON.parse(localStorage["cpt:"+id])||local}catch(e){}
  const show=()=>{const d=remote||local;v.textContent=`${d.views||0} ${t("views")}${remote?"":lang=="fr"?" (cet appareil)":" (this device)"}`;like.textContent=`♥ ${t("like")} ${d.likes||0}`;like.disabled=seen};
@@ -75,7 +75,7 @@ async function feed(){const fr=lang=="fr",voulu=jour,seul=direct;sec.innerHTML="
  let vc="",vp="";const ordre=Object.entries(G).map(([c,l])=>({...classer(c),l})).sort((a,b)=>a.i-b.i||a.pays.localeCompare(b.pays)||a.ligue.localeCompare(b.ligue));
  for(const {cont,pays,ligue,l} of ordre){if(cont!=vc){vc=cont;vp="";list.append(el("div","zc",esc(cont)))}if(pays!=vp){vp=pays;list.append(el("div","zp",esc(pays)))}list.append(el("div","lg",esc(ligue)));for(const m of l){
   const row=el("button","mt",`<span>${esc(m.h)}${img(m.hl)}</span><b>${m.mid}</b><span>${img(m.al)}${esc(m.a)}</span>`);let d=null;
-  row.onclick=()=>{window.sel=m;if(d){d.hidden=!d.hidden;return}d=el("div","det");row.after(d);m.open(d)};list.append(row);
+  row.onclick=()=>{window.sel=m;if(window.analyser){tab(0);window.analyser(m);return}if(d){d.hidden=!d.hidden;return}d=el("div","det");row.after(d);m.open(d)};list.append(row);
   /* <!-- INSÉRER CODE PUB ICI : bloc natif tous les 3 matchs --> */if(++n%3==0)list.append(el("div","ad",t("ad")))}}
  if(!n)list.append(el("p","det",t("none")));
  const rech=el("input","");rech.type="search";rech.placeholder=fr?"Nom d’une équipe":"Team name";rech.value=cherche;rech.style="width:100%;margin:8px 0";rech.oninput=()=>{cherche=rech.value;filtrer(list)};filtres.append(rech);if(cherche)filtrer(list)}

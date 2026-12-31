@@ -3,7 +3,7 @@ const css=document.createElement("style");css.textContent=`html{font-size:13px}b
 header{position:relative;overflow:hidden;isolation:isolate}header::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.3;background:url(entete.png) center/cover no-repeat}header h1,header p{text-shadow:0 1px 4px #000,0 0 8px #000}`;document.head.append(css);
 const nav=document.querySelector("nav");
 css.textContent+="section.so>*:not(.sx):not(.sm):not(#out){display:none!important}";
-[...document.querySelectorAll("section")].forEach((s,i)=>{if([0,1,2,4,5,6].includes(i)){s.classList.add("so");const z=document.createElement("div");z.className="sx box";z.innerHTML="Choisissez d’abord un match dans l’onglet Direct.";s.prepend(z)}});
+[...document.querySelectorAll("section")].forEach((s,i)=>{if([0,1,2,4,5,6].includes(i)){s.classList.add("so");const z=document.createElement("div");z.className="sx box";z.innerHTML="Choisissez d’abord un match dans l’onglet Matchs.";s.prepend(z)}});
 const vide="Non disponible pour ce match (offre gratuite, ou données pas encore publiées).";
 const ligne=(a,b)=>`<div class="r"><span>${esc(String(a))}</span><b>${esc(String(b??"–"))}</b></div>`;
 const FR={"Corner Kicks":"Corners","Total Shots":"Tirs","Shots on Goal":"Tirs cadrés","Shots off Goal":"Tirs non cadrés","Fouls":"Fautes","Yellow Cards":"Cartons jaunes","Red Cards":"Cartons rouges","Offsides":"Hors-jeu","Ball Possession":"Possession"};
@@ -32,6 +32,10 @@ async function infos(m,base,pred){const f=m.f,id=f.fixture.id,v=f.fixture.venue|
   return["home","away"].map(c=>{const a=T[c],b=T[c=="home"?"away":"home"],bp=val(a,"for"),bc=val(a,"against");return`<h2>${esc(a.name)}</h2>`+ligne(bp>=val(b,"for")?"Point fort : attaque":"Point faible : attaque",bp+" but/match")+ligne(bc<=val(b,"against")?"Point fort : défense":"Point faible : défense",bc+" encaissé/match")+ligne("Matchs sans encaisser",a.league.clean_sheet.total)+ligne("Matchs sans marquer",a.league.failed_to_score.total)}).join("")+nd("Comparaison entre les deux équipes, sur la saison.")});
  h+="<h2>Joueurs</h2>"+await sur(async()=>{const r=await api("fixtures/players?fixture="+id);
   if(r.length)return r.map(e=>`<h2>${esc(e.team.name)}</h2>`+e.players.map(p=>{const s=p.statistics[0];return s.games.minutes?ligne(p.player.name,`note ${s.games.rating||"–"} · buts ${s.goals.total||0} · passes déc. ${s.goals.assists||0} · tacles ${s.tackles.total||0}`):""}).join("")).join("")+nd("Chiffres de ce match.");
+  try{const J=await Promise.all([f.teams.home.id,f.teams.away.id].map(i=>api(`players?team=${i}&season=${f.league.season}`)));
+  if(J.every(x=>x.length))return J.map((l,n)=>`<h2>${esc(n?m.a:m.h)}</h2>`+l.map(p=>{const s=p.statistics[0],j=s.games.appearences||0;if(!j)return"";const fort=[],faible=[],r=+s.games.rating;
+   if(s.goals.total/j>=.3)fort.push("buteur");if(s.goals.assists/j>=.2)fort.push("passeur");if(s.tackles.total/j>=2)fort.push("tacles");if(r>=7)fort.push("note élevée");if(r&&r<6.5)faible.push("note basse");if(s.cards.yellow/j>=.3)faible.push("souvent averti");
+   return ligne(p.player.name+" ("+j+" matchs)","Forts : "+(fort.join(", ")||"–")+" · Faibles : "+(faible.join(", ")||"–"))}).join("")).join("")+nd("Déduit des chiffres de la saison (première page de joueurs par équipe).")}catch(e){if(e.quota)throw e}
   const E=await Promise.all([f.teams.home.id,f.teams.away.id].map(i=>api("players/squads?team="+i)));
   return E.map(x=>x[0]?`<h2>${esc(x[0].team.name)}</h2>`+x[0].players.map(p=>ligne(p.name,p.position)).join(""):"").join("")+nd("Avant le match, seuls le nom et le poste sont affichés. Les forces et faiblesses de chaque joueur ne sont pas fournies.")});
  return h}
@@ -50,7 +54,7 @@ async function contenu(k,m){const f=m.f,base=ligne("Compétition",m.comp)+ligne(
  if(k==6){const o=(await api("odds?fixture="+id+"&bet=1"))[0],b=o.bookmakers[0];return`<p>Cotes indicatives (${esc(b.name)}). Aucun pari n’est pris ici.</p>`+b.bets[0].values.map(v=>ligne(v.value,v.odd)).join("")}
  if(k==7)return infos(m,base,pred);
  return base+ligne("Sport","Football")}
-nav.addEventListener("click",async()=>{const all=[...document.querySelectorAll("section")],k=all.findIndex(s=>!s.hidden),m=window.sel;if(!m||k<0||k>7)return;
+nav.addEventListener("click",async()=>{const all=[...document.querySelectorAll("section")],k=all.findIndex(s=>!s.hidden),m=window.sel;if(!m||k<1||k>7)return;
  const s=all[k];if(m.f){const o=document.getElementById("out");if(o)o.innerHTML="";document.querySelectorAll(".sm").forEach(x=>x.remove())}let z=s.querySelector(".sx");if(!z){z=document.createElement("div");z.className="sx box";s.prepend(z)}
  const t=`<strong>${esc(m.h)} – ${esc(m.a)}</strong>`;z.innerHTML=t+"<p>Chargement…</p>";
  const essai=async k=>{try{return await contenu(k,m)}catch(e){return`<p>${e.quota?"Limite API atteinte.":vide+(e.msg?" Réponse d’API-Sports : "+esc(e.msg):"")}</p>`}};

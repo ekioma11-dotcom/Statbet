@@ -156,5 +156,5 @@ z.innerHTML=`<strong>${titre} : ${t}</strong>`+(!h?"<p>Données insuffisantes po
 (async()=>{const C={"en.1":"Angleterre","en.2":"Angleterre D2","es.1":"Espagne","de.1":"Allemagne","it.1":"Italie","fr.1":"France","nl.1":"Pays-Bas","pt.1":"Portugal"};
 await Promise.all(Object.entries(C).map(async([k,c])=>{try{const j=await(await fetch(`https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/${k}.json`,{cache:"no-cache"})).json();for(const z of j.matches)L.push({a:String(z.team1),b:String(z.team2),date:z.date,c,s:z.score&&z.score.ft,h:z.score&&z.score.ht})}catch(e){}}));
 if(L.length){const d=L.filter(z=>z.s).map(z=>z.date).sort().pop();$("et").textContent="Mise à jour automatique active. Dernier résultat reçu : "+d+".";for(const h of H)if(h.md&&h.r==null){const z=L.find(z=>z.s&&z.date==h.md&&esc(z.a)+" – "+esc(z.b)==h.m);if(z)h.r=z.s[0]>z.s[1]?0:z.s[0]==z.s[1]?1:2}save();draw()}
-else{L=[];$("et").textContent="Liste indisponible pour le moment. Utilisez l’onglet Direct."}lister()})();
-</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script><script src="config.js"></script><script src="app.js"></script><script src="plus.js"></script></body></html>
+else{L=[];$("et").textContent="Liste indisponible pour le moment. Utilisez l’onglet Matchs."}lister()})();
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script><script src="config.js"></script><script src="app.js"></script><script src="plus.js"></script><script src="marches.js"></script></body></html>
